@@ -1,0 +1,11 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springdoc.core.configuration.SpringDocConfiguration
+      - org.springdoc.webmvc.core.configuration.SpringDocWebMvcConfiguration
+      - org.springdoc.webmvc.ui.SwaggerConfig
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

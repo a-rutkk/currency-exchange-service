@@ -1,0 +1,10 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: mock-service-1
+
+logging:
+  level:
+    com.example.mockservice1: INFO

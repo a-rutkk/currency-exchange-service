@@ -1,0 +1,257 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1
+      author: system
+      changes:
+        - createTable:
+            tableName: currencies
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_currencies
+              - column:
+                  name: code
+                  type: VARCHAR(3)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 2
+      author: system
+      changes:
+        - createTable:
+            tableName: exchange_rates
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_exchange_rates
+              - column:
+                  name: base_currency_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: target_currency_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: rate
+                  type: DECIMAL(19,6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: timestamp
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: exchange_rates
+            baseColumnNames: base_currency_id
+            constraintName: fk_exchange_rates_base_currency
+            referencedTableName: currencies
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: exchange_rates
+            baseColumnNames: target_currency_id
+            constraintName: fk_exchange_rates_target_currency
+            referencedTableName: currencies
+            referencedColumnNames: id
+        - createIndex:
+            indexName: idx_currencies
+            tableName: exchange_rates
+            columns:
+              - column:
+                  name: base_currency_id
+              - column:
+                  name: target_currency_id
+        - createIndex:
+            indexName: idx_timestamp
+            tableName: exchange_rates
+            columns:
+              - column:
+                  name: timestamp
+
+  - changeSet:
+      id: 3
+      author: system
+      changes:
+        - createTable:
+            tableName: roles
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_roles
+              - column:
+                  name: name
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+                    unique: true
+
+  - changeSet:
+      id: 4
+      author: system
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_users
+              - column:
+                  name: username
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: password
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 5
+      author: system
+      changes:
+        - createTable:
+            tableName: user_roles
+            columns:
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: user_roles
+            columnNames: user_id, role_id
+            constraintName: pk_user_roles
+        - addForeignKeyConstraint:
+            baseTableName: user_roles
+            baseColumnNames: user_id
+            constraintName: fk_user_roles_user
+            referencedTableName: users
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: user_roles
+            baseColumnNames: role_id
+            constraintName: fk_user_roles_role
+            referencedTableName: roles
+            referencedColumnNames: id
+
+  - changeSet:
+      id: 6
+      author: system
+      changes:
+        - insert:
+            tableName: roles
+            columns:
+              - column:
+                  name: name
+                  value: ROLE_USER
+        - insert:
+            tableName: roles
+            columns:
+              - column:
+                  name: name
+                  value: ROLE_PREMIUM_USER
+        - insert:
+            tableName: roles
+            columns:
+              - column:
+                  name: name
+                  value: ROLE_ADMIN
+
+  - changeSet:
+      id: 7
+      author: system
+      changes:
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: username
+                  value: user
+              - column:
+                  name: password
+                  value: $2a$10$rGbwG8oxUTZ1FUG7OAY7yub0Ewzd8WUy0NCkhFyIp2n5/CWXDHwkq
+              - column:
+                  name: enabled
+                  valueBoolean: true
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: username
+                  value: premium
+              - column:
+                  name: password
+                  value: $2a$10$sYedGia0DTTDlmcdQ7aJmupMw8xgEGUTq9lLBw12A295kPnDG/5ru
+              - column:
+                  name: enabled
+                  valueBoolean: true
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: username
+                  value: admin
+              - column:
+                  name: password
+                  value: $2a$10$Bc/WUL3QQdvv2/5eZO32R.LmI3sLjcavAYtbjloiWb0/bTS3WxVMG
+              - column:
+                  name: enabled
+                  valueBoolean: true
+
+  - changeSet:
+      id: 8
+      author: system
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO user_roles (user_id, role_id)
+              SELECT u.id, r.id FROM users u, roles r
+              WHERE u.username = 'user' AND r.name = 'ROLE_USER';
+              
+              INSERT INTO user_roles (user_id, role_id)
+              SELECT u.id, r.id FROM users u, roles r
+              WHERE u.username = 'premium' AND r.name = 'ROLE_USER';
+              
+              INSERT INTO user_roles (user_id, role_id)
+              SELECT u.id, r.id FROM users u, roles r
+              WHERE u.username = 'premium' AND r.name = 'ROLE_PREMIUM_USER';
+              
+              INSERT INTO user_roles (user_id, role_id)
+              SELECT u.id, r.id FROM users u, roles r
+              WHERE u.username = 'admin' AND r.name = 'ROLE_ADMIN';
